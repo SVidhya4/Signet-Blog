@@ -1,10 +1,16 @@
 "use client";
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { login as authLogin } from "@/features/auth/authSlice";
+import { Link, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { useResolvedTheme } from "@/hooks/useResolvedTheme";
+import {
+  login as authLogin,
+  setProfile,
+  setProfileError,
+  setProfileLoading,
+} from "@/features/auth/authSlice";
 import { authService } from "@/appwrite/auth";
+import { userService } from "@/appwrite/user";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,29 +31,47 @@ import { useForm } from "react-hook-form";
 export default function LoginCard({ className, ...props }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const themeMode = useSelector((state) => state.themeMode.mode) || "system";
-  const theme =
-    themeMode === "system"
-      ? window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light"
-      : themeMode;
-
-  const { register, handleSubmit } = useForm();
+  const theme = useResolvedTheme();
   const [error, setError] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm();
 
   const login = async (data) => {
     setError("");
+
     try {
-      const session = await authService.login(data);
-      if (session) {
-        const userData = await authService.getCurrentUser();
-        if (userData) dispatch(authLogin(userData));
-        console.log("User logged in successfully:", userData);
+      await authService.login(data);
+
+      const userData = await authService.getCurrentUser();
+
+      if (!userData) {
+        throw new Error("Unable to retrieve your account.");
+      }
+
+      // Authentication succeeded.
+      dispatch(authLogin({ userData }));
+      dispatch(setProfileLoading());
+
+      try {
+        const profileData = await userService.ensureProfile(userData);
+
+        dispatch(setProfile(profileData));
         navigate("/");
+      } catch (profileError) {
+        console.error("Profile setup failed:", profileError);
+
+        dispatch(setProfileError());
+        navigate("/complete-profile");
       }
     } catch (error) {
-      setError(error.message);
+      console.error("Login failed:", error);
+      setError(
+        "Unable to log in. Please check your credentials and try again.",
+      );
     }
   };
   return (
@@ -58,11 +82,11 @@ export default function LoginCard({ className, ...props }) {
           className="p-4"
         >
           <CardHeader className="text-center mb-4 p-2">
-          <CardTitle className="text-xl">Welcome back</CardTitle>
-          <CardDescription>
-            Enter your credentials to access your account.
-          </CardDescription>
-        </CardHeader>
+            <CardTitle className="text-xl">Welcome back</CardTitle>
+            <CardDescription>
+              Enter your credentials to access your account.
+            </CardDescription>
+          </CardHeader>
           <CardContent className="p-4">
             <form id="login-form" onSubmit={handleSubmit(login)}>
               <div className="grid gap-4">
@@ -73,7 +97,7 @@ export default function LoginCard({ className, ...props }) {
                     type="email"
                     placeholder="name@example.com"
                     {...register("email", {
-                      required: true,
+                      required: "Email is required",
                       validate: {
                         matchPattern: (value) =>
                           /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(
@@ -82,6 +106,7 @@ export default function LoginCard({ className, ...props }) {
                       },
                     })}
                   />
+                  {errors.email && <p>{errors.email.message}</p>}
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="password">Password</Label>
@@ -90,16 +115,22 @@ export default function LoginCard({ className, ...props }) {
                     type="password"
                     placeholder="Enter your password"
                     {...register("password", {
-                      required: true,
+                      required: "Password is required",
                     })}
                   />
+                  {errors.password && <p>{errors.password.message}</p>}
                 </div>
               </div>
             </form>
           </CardContent>
           <CardFooter className="flex-col gap-2 border-none p-4">
-            <Button type="submit" className="w-full" form="login-form">
-              Login
+            <Button
+              type="submit"
+              className="w-full"
+              form="login-form"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Logging in..." : "Login"}
             </Button>
             <Field>
               <FieldDescription className="text-center">

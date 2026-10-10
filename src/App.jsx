@@ -4,32 +4,20 @@ import Layout from './layout/Layout'
 import { useDispatch } from 'react-redux'
 import { login, logout } from './features/auth/authSlice'
 import {authService} from './appwrite/auth'
-import { useSelector } from 'react-redux'
+import { useResolvedTheme } from './hooks/useResolvedTheme'
 
 function App() {
 
   const [loading, setLoading] = useState(false)
-  const theme = useSelector((state) => state.themeMode.mode)
   const dispatch = useDispatch()
+  const theme = useResolvedTheme();
 
   useEffect(() => {
-    const root = window.document.documentElement
- 
-    root.classList.remove("light", "dark")
- 
-    if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-        .matches
-        ? "dark"
-        : "light"
-      root.classList.add(systemTheme)
-      localStorage.setItem("theme", "system")
-      return
-    }
- 
-    root.classList.add(theme)
-    localStorage.setItem("theme", theme)
-  }, [theme])
+    document.documentElement.classList.toggle(
+      "dark",
+      theme === "dark"
+    );
+  }, [theme]);
 
   useEffect(() => {
     authService.getCurrentUser()

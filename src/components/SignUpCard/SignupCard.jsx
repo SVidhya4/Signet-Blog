@@ -1,10 +1,17 @@
 "use client";
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { login } from "@/features/auth/authSlice";
+import { useForm, useWatch } from "react-hook-form";
+import { useResolvedTheme } from "@/hooks/useResolvedTheme";
+import {
+  login,
+  setProfile,
+  setProfileLoading,
+  setProfileError,
+} from "@/features/auth/authSlice";
 import { authService } from "@/appwrite/auth";
+import { userService } from "@/appwrite/user";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { cn } from "cn";
@@ -26,7 +33,7 @@ import { MagicCard } from "@/components/ui/magic-card";
 
 export default function SignupCard({ className, ...props }) {
   const dispatch = useDispatch();
-  const themeMode = useSelector((state) => state.themeMode.mode) || "system";
+  const themeMode = useResolvedTheme();
   const theme =
     themeMode === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -38,26 +45,69 @@ export default function SignupCard({ className, ...props }) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    control,
+    getValues,
+    trigger,
+    formState: { errors, isSubmitting },
   } = useForm();
+
+  const password = useWatch({
+    control,
+    name: "password",
+  });
+
+  const getSignupErrorMessage = (error) => {
+    switch (error.type) {
+      case "user_already_exists":
+        return "An account with this email already exists. Please log in.";
+
+      case "general_rate_limit_exceeded":
+        return "Too many attempts. Please try again later.";
+
+      default:
+        return "Unable to create your account. Please try again.";
+    }
+  };
 
   const signup = async (data) => {
     setError("");
+
     try {
-      const userData = await authService.createAccount(data)
-      if (userData) {
-          const userData = await authService.getCurrentUser()
-          if(userData) dispatch(login(userData));
-          console.log("User created successfully:", userData);
-          navigate("/")
+      await authService.createAccount(data);
+
+      const userData = await authService.getCurrentUser();
+
+      if (!userData) {
+        throw new Error("Unable to retrieve your account.");
+      }
+
+      dispatch(login({ userData }));
+      dispatch(setProfileLoading());
+
+      try {
+        const profileData = await userService.ensureProfile(userData);
+
+        dispatch(setProfile(profileData));
+        navigate("/");
+      } catch (profileError) {
+        console.error("Profile setup failed:", profileError);
+        dispatch(setProfileError());
       }
     } catch (error) {
-      setError(error.message);
+      console.error("Signup failed:", error);
+      setError(getSignupErrorMessage(error));
     }
   };
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
+      {error && (
+        <Field>
+          <FieldDescription className="text-center text-sm text-white">
+            {error}
+          </FieldDescription>
+        </Field>
+      )}
       <Card className="w-full max-w-sm border-none p-0 shadow-none">
         <MagicCard
           gradientColor={theme === "dark" ? "#262626" : "#e1faf4"}
@@ -77,11 +127,16 @@ export default function SignupCard({ className, ...props }) {
                   <Input
                     id="name"
                     type="text"
-                    placeholder="Enter UserName"
+                    placeholder="Enter username"
                     {...register("name", {
-                      required: true,
+                      required: "Username is required",
+                      minLength: {
+                        value: 2,
+                        message: "Username must be at least 2 characters",
+                      },
                     })}
                   />
+                  {errors.name && <p>{errors.name.message}</p>}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -92,7 +147,7 @@ export default function SignupCard({ className, ...props }) {
                     {...register("email", {
                       required: "Email is required",
                       validate: {
-                        matchPatern: (value) =>
+                        matchPattern: (value) =>
                           /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(
                             value,
                           ) || "Email address must be a valid address",
@@ -111,6 +166,15 @@ export default function SignupCard({ className, ...props }) {
                         placeholder="Enter your password"
                         {...register("password", {
                           required: "Password is required",
+                          minLength: {
+                            value: 8,
+                            message: "Password must be at least 8 characters",
+                          },
+                          onChange: () => {
+                            if (getValues("confirmPassword")) {
+                              trigger("confirmPassword");
+                            }
+                          },
                         })}
                       />
                       {errors.password && <p>{errors.password.message}</p>}
@@ -122,11 +186,16 @@ export default function SignupCard({ className, ...props }) {
                       <Input
                         id="confirm-password"
                         type="password"
-                        placeholder="Re-Enter your password"
+                        placeholder="Re-enter your password"
                         {...register("confirmPassword", {
-                          required: true,
+                          required: "Please confirm your password",
+                          validate: (value) =>
+                            value === password || "Passwords do not match",
                         })}
                       />
+                      {errors.confirmPassword && (
+                        <p>{errors.confirmPassword.message}</p>
+                      )}
                     </Field>
                   </Field>
                   <FieldDescription>
@@ -134,7 +203,9 @@ export default function SignupCard({ className, ...props }) {
                   </FieldDescription>
                 </Field>
                 <Field>
-                  <Button type="submit">Create Account</Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Creating account..." : "Sign up"}
+                  </Button>
                   <FieldDescription className="text-center">
                     Already have an account? <Link to="/login">Login</Link>
                   </FieldDescription>
@@ -149,11 +220,6 @@ export default function SignupCard({ className, ...props }) {
         <Link to="/signup">Terms of Service</Link> and{" "}
         <Link to="/signup">Privacy Policy</Link>.
       </FieldDescription>
-      {error && (
-        <Field>
-          <FieldDescription className="text-center">{error}</FieldDescription>
-        </Field>
-      )}
     </div>
   );
 }

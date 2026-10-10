@@ -1,25 +1,45 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-    status: false,
-    userData: null,
-}
+  status: false,
+  userData: null,
+  profileData: null,
+  profileStatus: "idle", // idle | loading | ready | error
+};
 
 const authSlice = createSlice({
-    name : "auth",
-    initialState,
-    reducers : {
-        login : (state, action) => {
-            state.status = true;
-            state.userData = action.payload.userData;
-        },
+  name: "auth",
+  initialState,
+  reducers: {
+    login: (state, action) => {
+      state.status = true;
+      state.userData = action.payload.userData;
+    },
 
-        logout : (state) => {
-            state.status = false;
-            state.userData = null;
-        }
-    }
-})
+    setProfileLoading: (state) => {
+      state.profileStatus = "loading";
+    },
 
-export const { login, logout } = authSlice.actions;
+    setProfile: (state, action) => {
+      state.profileData = action.payload;
+      state.profileStatus = "ready";
+    },
+
+    setProfileError: (state) => {
+      state.profileData = null;
+      state.profileStatus = "error";
+    },
+
+    logout: () => initialState,
+  },
+});
+
+export const {
+  login,
+  setProfileLoading,
+  setProfile,
+  setProfileError,
+  logout,
+} = authSlice.actions;
+
 export default authSlice.reducer;
