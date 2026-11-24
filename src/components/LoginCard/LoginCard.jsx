@@ -28,7 +28,7 @@ import { MagicCard } from "@/components/ui/magic-card";
 
 import { useForm } from "react-hook-form";
 
-export default function LoginCard({ className, ...props }) {
+export default function LoginCard({ className, onLoginSuccess, ...props }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const theme = useResolvedTheme();
@@ -53,14 +53,17 @@ export default function LoginCard({ className, ...props }) {
       }
 
       // Authentication succeeded.
-      dispatch(authLogin({ userData }));
+      dispatch(authLogin(userData));
       dispatch(setProfileLoading());
 
       try {
-        const profileData = await userService.ensureProfile(userData);
+        const profileData = await userService.ensureProfile({
+          authUser: userData,
+        });
 
         dispatch(setProfile(profileData));
-        navigate("/");
+        onLoginSuccess && onLoginSuccess();
+        return profileData;
       } catch (profileError) {
         console.error("Profile setup failed:", profileError);
 

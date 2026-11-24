@@ -32,7 +32,7 @@ function Footer() {
 
   return (
     <footer className="bg-neutral-primary-soft">
-      <div className="mx-auto w-full max-w-screen-xl p-4 py-6 lg:py-8">
+      <div className="mx-auto w-full max-w-7xl p-4 py-6 lg:py-8">
         <div className="md:flex md:justify-between">
           <FooterLogo />
           <div className="grid grid-cols-2 gap-8 md:grid-cols-3">

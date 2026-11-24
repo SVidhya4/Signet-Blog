@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import {
@@ -30,8 +29,10 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MagicCard } from "@/components/ui/magic-card";
+import { useNavigate } from "react-router-dom";
 
-export default function SignupCard({ className, ...props }) {
+export default function SignupCard({ className, onSignUpSuccess, ...props }) {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const themeMode = useResolvedTheme();
   const theme =
@@ -40,7 +41,6 @@ export default function SignupCard({ className, ...props }) {
         ? "dark"
         : "light"
       : themeMode;
-  const navigate = useNavigate();
   const [error, setError] = useState("");
   const {
     register,
@@ -74,23 +74,26 @@ export default function SignupCard({ className, ...props }) {
 
     try {
       await authService.createAccount(data);
-
       const userData = await authService.getCurrentUser();
-
+      await userService.createUser({...data, $id: userData.$id});
       if (!userData) {
         throw new Error("Unable to retrieve your account.");
       }
-
-      dispatch(login({ userData }));
+      
+      dispatch(login(userData));
       dispatch(setProfileLoading());
 
       try {
-        const profileData = await userService.ensureProfile(userData);
+        const profileData = await userService.ensureProfile({
+          authUser: userData,
+          username: data.username,
+        });
 
         dispatch(setProfile(profileData));
-        navigate("/");
+        onSignUpSuccess && onSignUpSuccess();
       } catch (profileError) {
         console.error("Profile setup failed:", profileError);
+        navigate("/complete-profile");
         dispatch(setProfileError());
       }
     } catch (error) {
@@ -123,9 +126,9 @@ export default function SignupCard({ className, ...props }) {
             <form onSubmit={handleSubmit(signup)}>
               <FieldGroup>
                 <Field>
-                  <FieldLabel htmlFor="name">Username</FieldLabel>
+                  <FieldLabel htmlFor="username">Username</FieldLabel>
                   <Input
-                    id="name"
+                    id="username"
                     type="text"
                     placeholder="Enter username"
                     {...register("name", {
@@ -136,7 +139,23 @@ export default function SignupCard({ className, ...props }) {
                       },
                     })}
                   />
-                  {errors.name && <p>{errors.name.message}</p>}
+                  {errors.username && <p>{errors.username.message}</p>}
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="userId">UserId</FieldLabel>
+                  <Input
+                    id="userId"
+                    type="text"
+                    placeholder="Enter UserId"
+                    {...register("userId", {
+                      required: "UserId is required",
+                      minLength: {
+                        value: 2,
+                        message: "UserId must be at least 2 characters",
+                      },
+                    })}
+                  />
+                  {errors.UserId && <p>{errors.UserId.message}</p>}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="email">Email</FieldLabel>

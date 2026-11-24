@@ -15,6 +15,7 @@ function UserMenu() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const authStatus = useSelector((state) => state.auth.status);
+  const userData = useSelector((state) => state.auth.profileData);
 
   const logout = () => {
     authService
@@ -28,14 +29,19 @@ function UserMenu() {
       });
   };
 
-  return authStatus ? (
+  return authStatus === "authenticated" ? (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={<Button variant="ghost" size="icon" className="rounded-full" />}
       >
         <Avatar className="size-9">
-          <AvatarImage src="" alt="User" />
-          <AvatarFallback>SV</AvatarFallback>
+          <AvatarImage
+            src={userData?.avatar || ""}
+            alt={userData?.name || "User"}
+          />
+          <AvatarFallback>
+            {userData?.name?.charAt(0)?.toUpperCase() || "U"}
+          </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
 

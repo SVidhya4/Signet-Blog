@@ -1,7 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-  status: false,
+  status: "initializing", // initializing | authenticated | unauthenticated
   userData: null,
   profileData: null,
   profileStatus: "idle", // idle | loading | ready | error
@@ -12,7 +12,7 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     login: (state, action) => {
-      state.status = true;
+      state.status = "authenticated";
       state.userData = action.payload.userData;
     },
 
@@ -30,7 +30,12 @@ const authSlice = createSlice({
       state.profileStatus = "error";
     },
 
-    logout: () => initialState,
+    logout: (state) => {
+      state.status = "unauthenticated";
+      state.userData = null;
+      state.profileData = null;
+      state.profileStatus = "idle";
+    },
   },
 });
 

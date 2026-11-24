@@ -7,22 +7,22 @@ function SocialIcons() {
   {
     name: "LinkedIn",
     icon: FaLinkedinIn,
-    to: "https://linkedin.com/...",
+    to: "https://www.linkedin.com/in/sri-vidhya-p-917619291/",
   },
   {
     name: "GitHub",
     icon: FaGithub,
-    to: "https://github.com/...",
+    to: "https://github.com/SVidhya4/",
   },
   {
     name: "X",
     icon: FaXTwitter,
-    to: "/",
+    to: "https://x.com/",
   },
   {
     name: "Discord",
     icon: FaDiscord,
-    to: "/",
+    to: "https://discord.com/",
   },
 ];
 

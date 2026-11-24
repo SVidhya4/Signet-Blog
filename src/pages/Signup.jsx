@@ -1,8 +1,11 @@
 import Logo from "@/components/ui/Logo";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import SignupCard from "../components/SignUpCard/SignupCard";
 
 export default function SignupPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const destination = location.state?.from || "/";
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
@@ -11,7 +14,11 @@ export default function SignupPage() {
           <span className="text-xl font-semibold tracking-tight">Signet</span>
         </Link>
 
-        <SignupCard />
+        <SignupCard
+          onSignUpSuccess={() => {
+            navigate(destination, { replace: true });
+          }}
+        />
       </div>
     </div>
   );

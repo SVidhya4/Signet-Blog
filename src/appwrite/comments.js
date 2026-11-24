@@ -84,4 +84,4 @@ class CommentsService {
 }
 
 export const commentsService = new CommentsService();
-export default commentsService;
+export default CommentsService;

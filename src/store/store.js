@@ -5,7 +5,7 @@ import themeModeReducer from '../features/themeMode/themeMode';
 const store = configureStore({
     reducer : {
         auth : authReducer,
-        themeMode : themeModeReducer
+        themeMode : themeModeReducer,
     }
 })
 

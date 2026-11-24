@@ -13,20 +13,19 @@ class UserService {
     this.database = new TablesDB(this.client);
   }
 
-  async createUser({ userId, email, name, avatar = null, bio = null }) {
+  async createUser({ $id, userId, name, email, avatar = null, bio = null }) {
     try {
       return await this.database.createRow({
         databaseId: config.appwriteDatabaseId,
         tableId: config.appwriteUsersTableId,
-
-        rowId: userId,
-
+        rowId: $id,
         data: {
           userId,
-          email,
           name,
+          email,
           avatar,
           bio,
+          views: 0,
         },
       });
     } catch (error) {
@@ -35,12 +34,12 @@ class UserService {
     }
   }
 
-  async getUser(userId) {
+  async getUser($id) {
     try {
       return await this.database.getRow({
         databaseId: config.appwriteDatabaseId,
         tableId: config.appwriteUsersTableId,
-        rowId: userId,
+        rowId: $id,
       });
     } catch (error) {
       console.error("Error getting user:", error);
@@ -48,17 +47,22 @@ class UserService {
     }
   }
 
-  async updateUser({ userId, email, avatar, bio }) {
+  async updateUser({ $id, username, name, email, avatar, bio, views }) {
     try {
+      const data = {
+        ...(username !== undefined && { userId: username }),
+        ...(name !== undefined && { name }),
+        ...(email !== undefined && { email }),
+        ...(avatar !== undefined && { avatar }),
+        ...(bio !== undefined && { bio }),
+        ...(views !== undefined && { views }),
+      };
+
       return await this.database.updateRow({
         databaseId: config.appwriteDatabaseId,
         tableId: config.appwriteUsersTableId,
-        rowId: userId,
-        data: {
-          email,
-          avatar,
-          bio,
-        },
+        rowId: $id,
+        data,
       });
     } catch (error) {
       console.error("Error updating user:", error);
@@ -66,12 +70,12 @@ class UserService {
     }
   }
 
-  async deleteUser(userId) {
+  async deleteUser($id) {
     try {
       return await this.database.deleteRow({
         databaseId: config.appwriteDatabaseId,
         tableId: config.appwriteUsersTableId,
-        rowId: userId,
+        rowId: $id,
       });
     } catch (error) {
       console.error("Error deleting user:", error);
@@ -79,7 +83,7 @@ class UserService {
     }
   }
 
-  async ensureProfile(authUser) {
+  async ensureProfile({authUser}) {
     try {
       return await this.getUser(authUser.$id);
     } catch (error) {
@@ -90,14 +94,8 @@ class UserService {
         throw error;
       }
     }
-    return this.createUser({
-      userId: authUser.$id,
-      name: authUser.name,
-      email: authUser.email,
-      avatar: "",
-    });
   }
 }
 
 export const userService = new UserService();
-export default userService;
+export default UserService;
