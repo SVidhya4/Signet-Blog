@@ -1,0 +1,66 @@
+import { useState } from "react";
+
+import PostHero from "@/components/post/PostHero";
+import PostContent from "@/components/post/PostContent";
+import TableOfContents from "@/components/post/TableOfContents";
+import PostActions from "@/components/post/PostActions";
+import AuthorCard from "@/components/post/AuthorCard";
+import Comments from "@/components/post/Comments";
+
+function Post({ post }) {
+  const [liked, setLiked] = useState(false);
+  const [bookmarked, setBookmarked] = useState(false);
+
+  if (!post) return null;
+
+  return (
+    <main className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+      <PostHero post={post} />
+
+      <section className="mx-auto mt-12 max-w-6xl">
+        <div className="mb-12 border-t border-border" />
+
+        {/* Article and TOC */}
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-16">
+          <div className="min-w-0">
+            <PostContent content={post.content} />
+          </div>
+
+          <aside className="order-first self-start lg:order-last">
+            <div className="rounded-xl border border-border p-5 lg:sticky lg:top-24">
+              <TableOfContents headings={post.headings || []} />
+            </div>
+          </aside>
+        </div>
+
+        {/* Everything below is outside the sticky grid */}
+        <div className="mt-12">
+          <PostActions
+            liked={liked}
+            bookmarked={bookmarked}
+            likes={(post.likes ?? 0) + (liked ? 1 : 0)}
+            onLike={() => setLiked((prev) => !prev)}
+            onBookmark={() => setBookmarked((prev) => !prev)}
+          />
+        </div>
+
+        <section className="mt-12 rounded-xl border border-border p-6 sm:p-8">
+          <p className="mb-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            About the author
+          </p>
+
+          <AuthorCard author={post.author} showBio />
+        </section>
+
+        <Comments
+          comments={[]}
+          onSubmitComment={async (content) => {
+            console.log("Comment submitted:", content);
+          }}
+        />
+      </section>
+    </main>
+  );
+}
+
+export default Post;

@@ -11,7 +11,7 @@ function EditPost() {
 
   const queryClient = useQueryClient();
 
-  const {mutate, isPending} = useMutation({
+  const { mutate, isPending } = useMutation({
     mutationFn: async (data) => {
       return postService.updatePost({
         ...data,
@@ -26,68 +26,62 @@ function EditPost() {
       toast.success("Article updated successfully!");
       queryClient.invalidateQueries({ queryKey: ["post", slug] });
       queryClient.invalidateQueries({ queryKey: ["posts", user?.$id] });
-      navigate(`/post/${updatedPost.$id}`);
+      navigate(`/post/${updatedPost.$id}/${updatedPost.slug}`);
     },
   });
   const { slug } = useParams();
 
-  const { data: post,
-  isPending: isLoading,
-  isError,
-  error, } = useQuery({
+  const {
+    data: post,
+    isPending: isLoading,
+    isError,
+    error,
+  } = useQuery({
     queryKey: ["post", slug],
     queryFn: () => postService.getPostBySlug(slug),
     enabled: !!slug,
   });
 
   if (!slug) {
-  return (
-    <div className="p-8 text-center">
-      Invalid article URL.
-    </div>
-  );
-}
+    return <div className="p-8 text-center">Invalid article URL.</div>;
+  }
 
-if (isLoading) {
-  return (
-    <div className="p-8 text-center text-muted-foreground">
-      Loading article...
-    </div>
-  );
-}
+  if (isLoading) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        Loading article...
+      </div>
+    );
+  }
 
-if (isError) {
-  return (
-    <div className="p-8 text-center">
-      <h2 className="text-lg font-semibold">
-        Couldn't load this article
-      </h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {error?.message || "Something went wrong. Please try again."}
-      </p>
-    </div>
-  );
-}
+  if (isError) {
+    return (
+      <div className="p-8 text-center">
+        <h2 className="text-lg font-semibold">Couldn't load this article</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {error?.message || "Something went wrong. Please try again."}
+        </p>
+      </div>
+    );
+  }
 
-if (!post) {
-  return (
-    <div className="p-8 text-center">
-      <h2 className="text-lg font-semibold">
-        Article not found
-      </h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        The article may have been deleted or the URL may be incorrect.
-      </p>
-    </div>
-  );
-}
+  if (!post) {
+    return (
+      <div className="p-8 text-center">
+        <h2 className="text-lg font-semibold">Article not found</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The article may have been deleted or the URL may be incorrect.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <PostForm
         mode="edit"
         initialValues={post}
-        onSubmit={(formData) => mutate({...formData, $id: post.$id})}
+        onSubmit={(formData) => mutate({ ...formData, $id: post.$id })}
         isSubmitting={isPending}
       />
     </div>

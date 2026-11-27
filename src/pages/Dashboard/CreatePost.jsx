@@ -27,7 +27,7 @@ function CreatePost() {
       console.log("Post created successfully:", createdPost);
       toast.success("Article published successfully!");
       queryClient.invalidateQueries({ queryKey: ["posts", user?.$id] });
-      navigate(`/post/${createdPost.$id}`);
+      navigate(`/post/${createdPost.$id}/${createdPost.slug}`);
     },
   });
 
