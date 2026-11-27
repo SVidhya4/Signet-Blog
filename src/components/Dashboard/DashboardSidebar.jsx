@@ -56,7 +56,7 @@ function DashboardSidebar() {
   } = useQuery({
     queryKey: ["posts", user.$id],
     queryFn: async () =>{
-    const response = await postService.getAllPostsByAuthor(user.$id);
+    const response = await postService.getAllPostsByUser(user.$id);
     return response.rows;
   }
       , 
@@ -102,7 +102,7 @@ function DashboardSidebar() {
           )}
 
           {!isLoading && isError && (
-            <p className="py-12 text-center text-destructive">{error}</p>
+            <p className="py-12 text-center text-destructive">{error.message}</p>
           )}
 
           {!isLoading && !isError && recentPosts.length === 0 && (

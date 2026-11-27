@@ -6,7 +6,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import toast from "@/lib/toast";
 
 function EditPost() {
-  // const authStatus = useSelector((state) => state.auth.status);
   const user = useSelector((state) => state.auth.profileData);
   const navigate = useNavigate();
 
@@ -27,11 +26,9 @@ function EditPost() {
       toast.success("Article updated successfully!");
       queryClient.invalidateQueries({ queryKey: ["post", slug] });
       queryClient.invalidateQueries({ queryKey: ["posts", user?.$id] });
-      navigate(`/post/${updatedPost.slug}`);
+      navigate(`/post/${updatedPost.$id}`);
     },
   });
-  // TODO: Retrieve the article using the slug from the URL.
-  // TODO: Show a loader while the article is being retrieved.
   const { slug } = useParams();
 
   const { data: post,
@@ -39,19 +36,9 @@ function EditPost() {
   isError,
   error, } = useQuery({
     queryKey: ["post", slug],
-    queryFn: () => postService.getPost(slug),
+    queryFn: () => postService.getPostBySlug(slug),
     enabled: !!slug,
   });
-
-  // const handleUpdate = async (data) => {
-    // TODO:
-    // 1. Compare existing and updated image values.
-    // 2. Upload a new featured image if necessary.
-    // 3. Call postService.updatePost().
-    // 4. Handle success and errors.
-  //   mutation.mutate(formData);
-  //   console.log("Update article:", data);
-  // };
 
   if (!slug) {
   return (
@@ -95,20 +82,12 @@ if (!post) {
   );
 }
 
-//   const initialValues = useMemo(() => ({
-//   title: post.title || "",
-//   excerpt: post.excerpt || "",
-//   category: post.category || "",
-//   content: post.content || "",
-//   featuredImage: post.featuredImage || null,
-// }), [post]);
-
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <PostForm
         mode="edit"
         initialValues={post}
-        onSubmit={(formData) => mutate(formData)}
+        onSubmit={(formData) => mutate({...formData, $id: post.$id})}
         isSubmitting={isPending}
       />
     </div>

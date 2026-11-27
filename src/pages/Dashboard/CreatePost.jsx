@@ -6,7 +6,6 @@ import { useNavigate } from "react-router-dom";
 import toast from "@/lib/toast";
 
 function CreatePost() {
-  // const authStatus = useSelector((state) => state.auth.status);
   const navigate = useNavigate();
   const user = useSelector((state) => state.auth.userData);
 
@@ -16,6 +15,7 @@ function CreatePost() {
     mutationFn: async (data) => {
       return postService.createPost({
         ...data,
+        userId: user.$id,
         author: user.name,
       });
     },
@@ -24,9 +24,10 @@ function CreatePost() {
       console.error("Error creating post:", error);
     },
     onSuccess: (createdPost) => {
+      console.log("Post created successfully:", createdPost);
       toast.success("Article published successfully!");
       queryClient.invalidateQueries({ queryKey: ["posts", user?.$id] });
-      navigate(`/post/${createdPost.slug}`);
+      navigate(`/post/${createdPost.$id}`);
     },
   });
 

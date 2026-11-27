@@ -3,8 +3,8 @@ const config = {
     appwriteProjectId: String(import.meta.env.VITE_APPWRITE_PROJECT_ID),
     appwriteDatabaseId: String(import.meta.env.VITE_APPWRITE_DATABASE_ID),
 
-    appwriteArticlesTableId: String(
-        import.meta.env.VITE_APPWRITE_ARTICLES_TABLE_ID
+    appwritePostsTableId: String(
+        import.meta.env.VITE_APPWRITE_POSTS_TABLE_ID
     ),
 
     appwriteArticleLikesTableId: String(

@@ -1,5 +1,5 @@
 import config from "../conf/config";
-import { Client, TablesDB, Query } from "appwrite";
+import { Client, TablesDB, Query, ID } from "appwrite";
 
 class PostService {
   client = new Client();
@@ -28,8 +28,8 @@ class PostService {
     try {
       return await this.database.createRow({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
-        rowId: slug,
+        tableId: config.appwritePostsTableId,
+        rowId: ID.unique(),
         data: {
           title,
           excerpt,
@@ -42,6 +42,7 @@ class PostService {
           status,
           likes: 0,
           views: 0,
+          slug,
         },
       });
     } catch (error) {
@@ -51,6 +52,7 @@ class PostService {
   }
 
   async updatePost({
+    $id,
     slug,
     title,
     excerpt,
@@ -66,13 +68,14 @@ class PostService {
   }) {
     try {
       const data = {
+        ...(slug !== undefined && { slug }),
         ...(title !== undefined && { title }),
         ...(excerpt !== undefined && { excerpt }),
         ...(content !== undefined && { content }),
         ...(category !== undefined && { category }),
         ...(userId !== undefined && { userId }),
         ...(author !== undefined && { author }),
-        ...(featuredImage !== undefined && { featuredImage }),
+        ...(featuredImage !== "" && { featuredImage }),
         ...(status !== undefined && { status }),
         ...(publishedAt !== undefined && { publishedAt }),
         ...(likes !== undefined && { likes }),
@@ -81,8 +84,8 @@ class PostService {
 
       return await this.database.updateRow({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
-        rowId: slug,
+        tableId: config.appwritePostsTableId,
+        rowId: $id,
         data,
       });
     } catch (error) {
@@ -91,12 +94,12 @@ class PostService {
     }
   }
 
-  async deletePost(slug) {
+  async deletePost($id) {
     try {
       return await this.database.deleteRow({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
-        rowId: slug,
+        tableId: config.appwritePostsTableId,
+        rowId: $id,
       });
     } catch (error) {
       console.error("Error deleting post:", error);
@@ -104,12 +107,12 @@ class PostService {
     }
   }
 
-  async getPost(slug) {
+  async getPost($id) {
     try {
       return await this.database.getRow({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
-        rowId: slug,
+        tableId: config.appwritePostsTableId,
+        rowId: $id,
       });
     } catch (error) {
       console.error("Error getting post:", error);
@@ -117,46 +120,46 @@ class PostService {
     }
   }
 
-  async getPublishedPosts(authorId) {
+  async getPostBySlug(slug) {
     try {
-      return await this.database.listRows({
+      const response = await this.database.listRows({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
-        queries: [Query.equal("author", authorId),
-          Query.orderDesc("publishedAt"),
+        tableId: config.appwritePostsTableId,
+        queries: [Query.equal("slug", slug), Query.limit(1)],
+      });
+
+      return response.rows[0] ?? null;
+    } catch (error) {
+      console.error("Error getting post:", error);
+      throw error;
+    }
+  }
+
+  async getPublishedPostBySlug(slug) {
+    try {
+      const response = await this.database.listRows({
+        databaseId: config.appwriteDatabaseId,
+        tableId: config.appwritePostsTableId,
+        queries: [
+          Query.equal("slug", slug),
           Query.equal("status", "public"),
+          Query.limit(1),
         ],
       });
+
+      return response.rows[0] ?? null;
     } catch (error) {
-      console.error("Error getting posts by author:", error);
+      console.error("Error getting post:", error);
       throw error;
     }
   }
 
-  async getPrivatePosts(authorId) {
+  async getAllPostsByUser(userId) {
     try {
       return await this.database.listRows({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
-        queries: [Query.equal("author", authorId),
-          Query.orderDesc("updatedAt"),
-          Query.equal("status", "private"),
-        ],
-      });
-    } catch (error) {
-      console.error("Error getting posts by author:", error);
-      throw error;
-    }
-  }
-
-  async getAllPostsByAuthor(userId) {
-    try {
-      return await this.database.listRows({
-        databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
-        queries: [Query.equal("userId", userId),
-          Query.orderDesc("$updatedAt")
-        ],
+        tableId: config.appwritePostsTableId,
+        queries: [Query.equal("userId", userId), Query.orderDesc("$updatedAt")],
       });
     } catch (error) {
       console.error("Error getting posts by author:", error);
@@ -168,7 +171,7 @@ class PostService {
     try {
       return await this.database.listRows({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
+        tableId: config.appwritePostsTableId,
         queries: [
           Query.equal("category", category),
           Query.equal("status", "public"),
@@ -184,7 +187,7 @@ class PostService {
     try {
       return await this.database.listRows({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
+        tableId: config.appwritePostsTableId,
         queries: [Query.equal("status", status)],
       });
     } catch (error) {
@@ -197,7 +200,7 @@ class PostService {
     try {
       return await this.database.listRows({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
+        tableId: config.appwritePostsTableId,
         queries: [
           Query.equal("status", "public"),
           Query.orderDesc("publishedAt"),
@@ -213,7 +216,7 @@ class PostService {
     try {
       return await this.database.listRows({
         databaseId: config.appwriteDatabaseId,
-        tableId: config.appwriteArticlesTableId,
+        tableId: config.appwritePostsTableId,
         queries: [
           Query.equal("status", "public"),
           Query.orderDesc("publishedAt"),
@@ -225,6 +228,8 @@ class PostService {
       throw error;
     }
   }
+
+  // add searchPosts methods to search posts by title or content or author name or id
 }
 
 export const postService = new PostService();

@@ -117,6 +117,9 @@ function PostForm({
       payload.slug = generateSlug(data.title);
     }
 
+    payload.publishedAt = status === "public" ? new Date().toISOString() : null;
+    
+    console.log("Form submitted with data:", payload);
     onSubmit(payload);
   };
 
@@ -159,7 +162,7 @@ function PostForm({
             id="title"
             placeholder="Give your article a title..."
             className="h-12 text-base"
-            enabled={mode === "create"}
+            disabled={mode === "edit"}
             {...register("title", {
               required: "Please enter an article title.",
               maxLength: {
