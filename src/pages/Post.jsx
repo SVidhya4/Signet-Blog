@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { useParams, navigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import postService from "@/services/postService";
+import postService from "@/appwrite/post";
 import PostHero from "@/components/Post/PostHero";
 import PostContent from "@/components/Post/PostContent";
 import TableOfContents from "@/components/Post/TableOfContents";
@@ -12,6 +12,7 @@ import Comments from "@/components/Post/Comments";
 function Post() {
   const [liked, setLiked] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
+  const navigate = useNavigate();
 
   const id = useParams().id;
   const slug = useParams().slug;
