@@ -1,11 +1,18 @@
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import Logo from "@/components/ui/Logo";
-import { Link, useLocation, useNavigate } from "react-router-dom";
 import SignupCard from "../components/SignUpCard/SignupCard";
 
 export default function SignupPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const destination = location.state?.from || "/";
+  const authStatus = useSelector((state) => state.auth.status);
+
+  if (authStatus === "authenticated") {
+    return <Navigate to={destination} replace />;
+  }
+
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">

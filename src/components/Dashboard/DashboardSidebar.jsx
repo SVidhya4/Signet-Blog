@@ -54,7 +54,7 @@ function DashboardSidebar() {
     isError,
     error,
   } = useQuery({
-    queryKey: ["posts", user.$id],
+    queryKey: ["posts", user?.$id],
     queryFn: async () =>{
     const response = await postService.getAllPostsByUser(user.$id);
     return response.rows;

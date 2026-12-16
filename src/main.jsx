@@ -81,7 +81,7 @@ const router = createBrowserRouter([
                 element: <CreatePost />,
               },
               {
-                path: "posts/:slug/edit",
+                path: "posts/:id/:slug/edit",
                 element: <EditPost />,
               },
             ],

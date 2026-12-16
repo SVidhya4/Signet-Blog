@@ -1,11 +1,11 @@
 import { useState } from "react";
 
-import PostHero from "@/components/post/PostHero";
-import PostContent from "@/components/post/PostContent";
-import TableOfContents from "@/components/post/TableOfContents";
-import PostActions from "@/components/post/PostActions";
-import AuthorCard from "@/components/post/AuthorCard";
-import Comments from "@/components/post/Comments";
+import PostHero from "@/components/Post/PostHero";
+import PostContent from "@/components/Post/PostContent";
+import TableOfContents from "@/components/Post/TableOfContents";
+import PostActions from "@/components/Post/PostActions";
+import AuthorCard from "@/components/Post/AuthorCard";
+import Comments from "@/components/Post/Comments";
 
 function Post({ post }) {
   const [liked, setLiked] = useState(false);

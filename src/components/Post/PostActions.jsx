@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Heart, Bookmark, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import toast from "@/lib/toast";
 
 function PostActions({
   liked = false,
@@ -27,10 +28,12 @@ function PostActions({
         await navigator.share(shareData);
       } else {
         await navigator.clipboard.writeText(shareData.url);
+        toast.success("Link copied to clipboard!");
       }
     } catch (error) {
       if (error.name !== "AbortError") {
         console.error("Unable to share article:", error);
+        toast.error("Unable to share or copy link.");
       }
     } finally {
       setIsSharing(false);

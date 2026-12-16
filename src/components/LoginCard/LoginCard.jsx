@@ -53,7 +53,7 @@ export default function LoginCard({ className, onLoginSuccess, ...props }) {
       }
 
       // Authentication succeeded.
-      dispatch(authLogin(userData));
+      dispatch(authLogin({userData}));
       dispatch(setProfileLoading());
 
       try {

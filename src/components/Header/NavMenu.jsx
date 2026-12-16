@@ -50,7 +50,7 @@ export default function NavMenu() {
     <NavigationMenu>
       <NavigationMenuList>
         <NavigationMenuItem>
-          <NavigationMenuLink className={`${navigationMenuTriggerStyle()} text-base font-medium`} render={<Link to="/home">Home</Link>} />
+          <NavigationMenuLink className={`${navigationMenuTriggerStyle()} text-base font-medium`} render={<Link to="/">Home</Link>} />
         </NavigationMenuItem>
         <NavigationMenuItem className="hidden md:flex">
           <NavigationMenuTrigger className={`${navigationMenuTriggerStyle()} text-base font-medium`}>Categories</NavigationMenuTrigger>
@@ -60,7 +60,7 @@ export default function NavMenu() {
                 <ListItem
                   key={category.title}
                   title={category.title}
-                  href={category.href}
+                  to={category.href}
                 />
               ))}
             </ul>

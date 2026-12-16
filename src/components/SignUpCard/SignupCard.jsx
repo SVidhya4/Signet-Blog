@@ -34,13 +34,7 @@ import { useNavigate } from "react-router-dom";
 export default function SignupCard({ className, onSignUpSuccess, ...props }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const themeMode = useResolvedTheme();
-  const theme =
-    themeMode === "system"
-      ? window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light"
-      : themeMode;
+  const theme = useResolvedTheme();
   const [error, setError] = useState("");
   const {
     register,
@@ -69,32 +63,48 @@ export default function SignupCard({ className, onSignUpSuccess, ...props }) {
     }
   };
 
-  const signup = async (data) => {
+    const signup = async (data) => {
     setError("");
 
     try {
-      await authService.createAccount(data);
+      await authService.createAccount({
+        email: data.email,
+        password: data.password,
+        name: data.name,
+      });
+
       const userData = await authService.getCurrentUser();
-      await userService.createUser({...data, $id: userData.$id});
       if (!userData) {
         throw new Error("Unable to retrieve your account.");
       }
-      
-      dispatch(login(userData));
+
+      dispatch(login({ userData }));
       dispatch(setProfileLoading());
+
+      try {
+        await userService.createUser({
+          $id: userData.$id,
+          userId: data.userId,
+          name: data.name,
+          email: data.email,
+        });
+      } catch (createErr) {
+        if (createErr?.code !== 409) {
+          console.error("Initial profile creation failed:", createErr);
+        }
+      }
 
       try {
         const profileData = await userService.ensureProfile({
           authUser: userData,
-          username: data.username,
         });
 
         dispatch(setProfile(profileData));
         onSignUpSuccess && onSignUpSuccess();
       } catch (profileError) {
         console.error("Profile setup failed:", profileError);
-        navigate("/complete-profile");
         dispatch(setProfileError());
+        navigate("/complete-profile");
       }
     } catch (error) {
       console.error("Signup failed:", error);
@@ -106,7 +116,7 @@ export default function SignupCard({ className, onSignUpSuccess, ...props }) {
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       {error && (
         <Field>
-          <FieldDescription className="text-center text-sm text-white">
+          <FieldDescription className="text-center text-sm text-destructive">
             {error}
           </FieldDescription>
         </Field>
@@ -139,7 +149,7 @@ export default function SignupCard({ className, onSignUpSuccess, ...props }) {
                       },
                     })}
                   />
-                  {errors.username && <p>{errors.username.message}</p>}
+                  {errors.name && <p>{errors.name.message}</p>}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="userId">UserId</FieldLabel>
@@ -155,7 +165,7 @@ export default function SignupCard({ className, onSignUpSuccess, ...props }) {
                       },
                     })}
                   />
-                  {errors.UserId && <p>{errors.UserId.message}</p>}
+                  {errors.userId && <p>{errors.userId.message}</p>}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="email">Email</FieldLabel>

@@ -1,6 +1,6 @@
 
-import Hero from "@/components/home/Hero";
-import Latest from "@/components/home/Latest";
+import Hero from "@/components/Home/Hero";
+import Latest from "@/components/Home/Latest";
 
 function Home() {
   return (

@@ -83,16 +83,25 @@ class UserService {
     }
   }
 
-  async ensureProfile({authUser}) {
+  async ensureProfile({ authUser }) {
     try {
       return await this.getUser(authUser.$id);
     } catch (error) {
       const isMissingProfile =
-        error?.code === 404 && error?.type === "document_not_found";
+        error?.code === 404 &&
+        (error?.type === "document_not_found" ||
+          error?.type === "row_not_found");
 
       if (!isMissingProfile) {
         throw error;
       }
+
+      return await this.createUser({
+        $id: authUser.$id,
+        userId: authUser.$id,
+        name: authUser.name || "Writer",
+        email: authUser.email,
+      });
     }
   }
 }

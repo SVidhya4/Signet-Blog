@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
-
+import { parseFeaturedImage } from "@/lib/imagePosition";
 import PostAuthor from "./PostAuthor";
 import PostMeta from "./PostMeta";
 
 function PostHero({ post }) {
   const sectionRef = useRef(null);
   const imageRef = useRef(null);
+  const { url: featuredImageUrl, x, y } = parseFeaturedImage(post.featuredImage);
 
   useEffect(() => {
     const updatePerspective = () => {
@@ -50,7 +51,7 @@ function PostHero({ post }) {
       <div
         className="
   relative isolate
-  h-[440px] sm:h-[480px] lg:h-[460px]
+  h-110 sm:h-120 lg:h-115
   overflow-hidden rounded-2xl
   border border-white/15 bg-black
   shadow-[0_25px_70px_-25px_rgba(0,0,0,0.5)]
@@ -60,11 +61,11 @@ function PostHero({ post }) {
           ref={imageRef}
           className="absolute inset-0 will-change-transform"
           style={{
-            backgroundImage: `url("${post.featuredImage}")`,
-            backgroundSize: "cover",
-            backgroundPosition: "cover",
-            transformOrigin: "center top",
-          }}
+  backgroundImage: featuredImageUrl ? `url("${featuredImageUrl}")` : undefined,
+  backgroundSize: "cover",
+  backgroundPosition: `${post.imagePositionX ?? x}% ${post.imagePositionY ?? y}%`,
+  transformOrigin: "center top",
+}}
         />
 
         <div className="absolute inset-0 bg-black/20" />

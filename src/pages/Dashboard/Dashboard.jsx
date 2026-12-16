@@ -345,7 +345,7 @@ const draftPosts = posts.filter(
           {/* Post cards */}
           {!isLoading &&
             !isError &&
-            filteredPosts.map((post) => <PostCard key={post.$id} {...post} />)}
+            filteredPosts.map((post) => <PostCard key={post.$id} {...post} to={`/dashboard/posts/${post.$id}/${post.slug}/edit`} />)}
         </div>
       </section>
     </div>
