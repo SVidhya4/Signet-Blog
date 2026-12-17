@@ -68,7 +68,7 @@ const router = createBrowserRouter([
         children: [
           {
             path: "post/:id/:slug",
-            element: <Post post={mockPost} />,
+            element: <Post />,
           },
         ],
       },
