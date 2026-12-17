@@ -94,9 +94,7 @@ function Post() {
 
         <Comments
           comments={[]}
-          onSubmitComment={async (content) => {
-            console.log("Comment submitted:", content);
-          }}
+          onSubmitComment={async () => {}}
         />
       </section>
     </main>

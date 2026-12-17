@@ -232,7 +232,6 @@ function PostForm({
 
     payload.publishedAt = status === "public" ? new Date().toISOString() : null;
 
-    console.log("Form submitted with data:", payload);
     onSubmit(payload);
   };
 

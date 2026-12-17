@@ -42,12 +42,6 @@ function DashboardSidebar() {
 
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
-  console.log("Sidebar query conditions:", {
-  authStatus,
-  user,
-  userId: user?.$id,
-  enabled: authStatus === "authenticated" && !!user?.$id,
-});
   const {
     data: recentPosts = [],
     isLoading,
