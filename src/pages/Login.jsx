@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import Logo from "@/components/ui/Logo";
 import LoginCard from "@/components/LoginCard/LoginCard";
 import { useSelector } from "react-redux";
@@ -7,10 +7,11 @@ export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const authStatus = useSelector((state) => state.auth.status);
-  if (authStatus === "authenticated") {
-    navigate("/");
-  }
   const destination = location.state?.from || "/";
+
+  if (authStatus === "authenticated") {
+    return <Navigate to={destination} replace />;
+  }
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">

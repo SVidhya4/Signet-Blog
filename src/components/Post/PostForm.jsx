@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { parseFeaturedImage } from "@/lib/imagePosition";
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { ImagePlus, X, FileText, Send } from "lucide-react";
 
@@ -29,8 +30,21 @@ const emptyPost = {
   excerpt: "",
   category: "",
   content: "",
-  featuredImage: null,
+  featuredImage: "",
+  imagePositionX: 50,
+  imagePositionY: 50,
 };
+
+function normalizeInitialPost(values = emptyPost) {
+  const { url, x, y } = parseFeaturedImage(values?.featuredImage);
+  return {
+    ...emptyPost,
+    ...values,
+    featuredImage: url,
+    imagePositionX: values?.imagePositionX ?? x,
+    imagePositionY: values?.imagePositionY ?? y,
+  };
+}
 
 const generateSlug = (title) => {
   return title
@@ -48,6 +62,14 @@ function PostForm({
   mode = "create",
 }) {
   const fileInputRef = useRef(null);
+  const previewRef = useRef(null);
+  const previewImageRef = useRef(null);
+  const dragRef = useRef(null);
+
+  const normalizedInitialValues = useMemo(
+    () => normalizeInitialPost(initialValues),
+    [initialValues],
+  );
 
   const {
     register,
@@ -57,7 +79,7 @@ function PostForm({
     setValue,
     formState: { errors },
   } = useForm({
-    defaultValues: initialValues,
+    defaultValues: normalizedInitialValues,
   });
 
   const featuredImage = useWatch({
@@ -77,35 +99,126 @@ function PostForm({
     defaultValue: "",
   });
 
+  const imagePositionX = useWatch({
+    control,
+    name: "imagePositionX",
+    defaultValue: 50,
+  });
+
+  const imagePositionY = useWatch({
+    control,
+    name: "imagePositionY",
+    defaultValue: 50,
+  });
+
   useEffect(() => {
-    reset(initialValues);
-  }, [initialValues, reset]);
+    reset(normalizedInitialValues);
+  }, [normalizedInitialValues, reset]);
+
+  const [filePreviewUrl, setFilePreviewUrl] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (filePreviewUrl) {
+        URL.revokeObjectURL(filePreviewUrl);
+      }
+    };
+  }, [filePreviewUrl]);
+
+  const imagePreview =
+    featuredImage instanceof File ? filePreviewUrl : featuredImage || null;
 
   const handleImageChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    setFilePreviewUrl(URL.createObjectURL(file));
     setValue("featuredImage", file, {
       shouldDirty: true,
       shouldValidate: true,
     });
+    setValue("imagePositionX", 50, { shouldDirty: true });
+    setValue("imagePositionY", 50, { shouldDirty: true });
   };
 
-  const imagePreview = useMemo(
-    () =>
-      featuredImage instanceof File
-        ? URL.createObjectURL(featuredImage)
-        : featuredImage,
-    [featuredImage],
-  );
+  const handleRemoveImage = () => {
+    setFilePreviewUrl(null);
+    setValue("featuredImage", "", {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setValue("imagePositionX", 50, { shouldDirty: true });
+    setValue("imagePositionY", 50, { shouldDirty: true });
 
-  useEffect(() => {
-    return () => {
-      if (featuredImage instanceof File && imagePreview) {
-        URL.revokeObjectURL(imagePreview);
-      }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handlePointerDown = (event) => {
+    if (event.target.closest("button")) return;
+    if (!previewRef.current || !previewImageRef.current) return;
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      positionX: imagePositionX,
+      positionY: imagePositionY,
     };
-  }, [featuredImage, imagePreview]);
+  };
+
+  const handlePointerMove = (event) => {
+    const drag = dragRef.current;
+    const image = previewImageRef.current;
+    const container = previewRef.current;
+
+    if (!image.naturalWidth || !image.naturalHeight) return;
+
+    if (!drag || drag.pointerId !== event.pointerId || !image || !container) {
+      return;
+    }
+
+    const rect = container.getBoundingClientRect();
+
+    // Calculate how large the image becomes with object-fit: cover.
+    const scale = Math.max(
+      rect.width / image.naturalWidth,
+      rect.height / image.naturalHeight,
+    );
+
+    const renderedWidth = image.naturalWidth * scale;
+    const renderedHeight = image.naturalHeight * scale;
+
+    const overflowX = renderedWidth - rect.width;
+    const overflowY = renderedHeight - rect.height;
+
+    // Convert pointer movement into object-position percentages.
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+
+    const nextX =
+      overflowX > 0 ? drag.positionX - (deltaX / overflowX) * 100 : 50;
+
+    const nextY =
+      overflowY > 0 ? drag.positionY - (deltaY / overflowY) * 100 : 50;
+
+    setValue("imagePositionX", Math.max(0, Math.min(100, nextX)), {
+      shouldDirty: true,
+    });
+
+    setValue("imagePositionY", Math.max(0, Math.min(100, nextY)), {
+      shouldDirty: true,
+    });
+  };
+
+  const handlePointerUp = (event) => {
+    if (dragRef.current?.pointerId === event.pointerId) {
+      dragRef.current = null;
+    }
+  };
 
   const handleFormSubmit = (data, status = "public") => {
     const payload = {
@@ -118,8 +231,7 @@ function PostForm({
     }
 
     payload.publishedAt = status === "public" ? new Date().toISOString() : null;
-    
-    console.log("Form submitted with data:", payload);
+
     onSubmit(payload);
   };
 
@@ -257,31 +369,62 @@ function PostForm({
         </div>
 
         {imagePreview ? (
-          <div className="relative overflow-hidden rounded-lg border">
-            <img
-              src={imagePreview}
-              alt="Article preview"
-              className="aspect-video max-h-80 w-full object-cover"
-            />
-
-            <Button
-              type="button"
-              variant="destructive"
-              size="icon"
-              className="absolute right-3 top-3"
-              onClick={() => {
-                setValue("featuredImage", null, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-
-                if (fileInputRef.current) {
-                  fileInputRef.current.value = "";
-                }
-              }}
+          <div className="space-y-3">
+            <div
+              ref={previewRef}
+              className="relative aspect-16/7 w-full cursor-grab touch-none select-none overflow-hidden rounded-lg border active:cursor-grabbing"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
             >
-              <X className="size-4" />
-            </Button>
+              <img
+                ref={previewImageRef}
+                src={imagePreview}
+                alt="Featured image positioning preview"
+                draggable={false}
+                className="pointer-events-none h-full w-full object-cover"
+                style={{
+                  objectPosition: `${imagePositionX}% ${imagePositionY}%`,
+                }}
+              />
+
+              {/* Remove image */}
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                onClick={handleRemoveImage}
+                className="absolute right-3 top-3 z-20 size-9 rounded-full bg-red-600 text-white shadow-lg hover:bg-red-700"
+              >
+                <X className="size-4" />
+                <span className="sr-only">Remove featured image</span>
+              </Button>
+
+              {/* Drag hint */}
+              <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white backdrop-blur-sm">
+                Drag to reposition
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-muted-foreground">
+                Position: {Math.round(imagePositionX)}% horizontal,{" "}
+                {Math.round(imagePositionY)}% vertical
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setValue("imagePositionX", 50, { shouldDirty: true });
+                  setValue("imagePositionY", 50, { shouldDirty: true });
+                }}
+              >
+                Reset position
+              </Button>
+            </div>
           </div>
         ) : (
           <button
@@ -324,9 +467,11 @@ function PostForm({
           name="content"
           control={control}
           rules={{
-            validate: (value) =>
-              value?.replace(/<[^>]*>/g, "").trim().length > 0 ||
-              "Article content cannot be empty.",
+            validate: (value) => {
+              const hasText = value?.replace(/<[^>]*>/g, "").trim().length > 0;
+              const hasMedia = /<(img|video|iframe|hr)\b/i.test(value || "");
+              return hasText || hasMedia || "Article content cannot be empty.";
+            },
           }}
           render={({ field }) => (
             <RichTextEditor
@@ -347,9 +492,7 @@ function PostForm({
           type="button"
           variant="outline"
           disabled={isSubmitting}
-          onClick={() => {
-            handleSubmit((data) => handleFormSubmit(data, "private"));
-          }}
+          onClick={handleSubmit((data) => handleFormSubmit(data, "private"))}
         >
           <FileText className="mr-2 size-4" />
           Save draft

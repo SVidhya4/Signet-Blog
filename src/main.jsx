@@ -18,48 +18,6 @@ import MainLayout from "./layout/MainLayout.jsx";
 import PostLayout from "./layout/PostLayout.jsx";
 import Post from "./pages/Post.jsx";
 
-const mockPost = {
-  $id: "abc123",
-  title: "Understanding React",
-  slug: "understanding-react",
-  category: "Technology",
-  excerpt: "A deeper look into React and its rendering model.",
-
-  featuredImage: "https://images.unsplash.com/photo-1498050108023-c5249f4df085",
-
-  author: {
-    name: "Alex Morgan",
-    avatarUrl: "",
-    bio: "Developer and technology enthusiast.",
-  },
-
-  $createdAt: "2026-11-20T10:00:00.000Z",
-  readingTime: 8,
-  views: 1240,
-  likes: 42,
-
-  content: `
-    <h2 id="introduction">Introduction</h2>
-    <p>React is a JavaScript library for building user interfaces.</p>
-
-    <h2 id="components">Understanding Components</h2>
-    <p>Components are the building blocks of React applications.</p>
-
-    <h3 id="reusability">Reusability</h3>
-    <p>Reusable components help us maintain consistency.</p>
-
-    <h2 id="conclusion">Conclusion</h2>
-    <p>Understanding these fundamentals helps us build better applications.</p>
-  `,
-
-  headings: [
-    { id: "introduction", text: "Introduction", level: 2 },
-    { id: "components", text: "Understanding Components", level: 2 },
-    { id: "reusability", text: "Reusability", level: 3 },
-    { id: "conclusion", text: "Conclusion", level: 2 },
-  ],
-};
-
 const router = createBrowserRouter([
   {
     path: "/",
@@ -81,7 +39,7 @@ const router = createBrowserRouter([
                 element: <CreatePost />,
               },
               {
-                path: "posts/:slug/edit",
+                path: "posts/:id/:slug/edit",
                 element: <EditPost />,
               },
             ],
@@ -110,7 +68,7 @@ const router = createBrowserRouter([
         children: [
           {
             path: "post/:id/:slug",
-            element: <Post post={mockPost} />,
+            element: <Post />,
           },
         ],
       },

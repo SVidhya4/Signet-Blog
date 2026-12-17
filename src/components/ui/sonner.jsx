@@ -1,12 +1,12 @@
-import { useTheme } from "next-themes"
+import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import { Toaster as Sonner } from "sonner";
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({
   ...props
 }) => {
-  const { theme = "system" } = useTheme()
-
+  const theme = useResolvedTheme();
+  
   return (
     <Sonner
       theme={theme}

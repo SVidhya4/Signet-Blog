@@ -1,17 +1,57 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import postService from "@/appwrite/post";
+import PostHero from "@/components/Post/PostHero";
+import PostContent from "@/components/Post/PostContent";
+import TableOfContents from "@/components/Post/TableOfContents";
+import PostActions from "@/components/Post/PostActions";
+import AuthorCard from "@/components/Post/AuthorCard";
+import Comments from "@/components/Post/Comments";
 
-import PostHero from "@/components/post/PostHero";
-import PostContent from "@/components/post/PostContent";
-import TableOfContents from "@/components/post/TableOfContents";
-import PostActions from "@/components/post/PostActions";
-import AuthorCard from "@/components/post/AuthorCard";
-import Comments from "@/components/post/Comments";
-
-function Post({ post }) {
+function Post() {
   const [liked, setLiked] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
+  const navigate = useNavigate();
 
-  if (!post) return null;
+  const id = useParams().id;
+  const slug = useParams().slug;
+
+  const {
+    data: post,
+    isPending,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["post", id],
+    queryFn: () => postService.getPost(id),
+    enabled: !!id,
+  });
+
+  useEffect(() => {
+    if (post && post.slug !== slug) {
+      navigate(`/post/${id}/${post.slug}`, {
+        replace: true,
+      });
+    }
+  }, [post, slug, id,]);
+
+  if (isPending) {
+    return <div>Loading post...</div>;
+  }
+
+  if (isError) {
+    console.error("Error fetching post:", error);
+    return <div>Unable to load this post.</div>;
+  }
+
+  if (!post || post.status !== "public") {
+    return <div>Post not found.</div>;
+  }
+
+  if (post.slug !== slug) {
+    return <div>Loading post...</div>;
+  }
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
@@ -54,9 +94,7 @@ function Post({ post }) {
 
         <Comments
           comments={[]}
-          onSubmitComment={async (content) => {
-            console.log("Comment submitted:", content);
-          }}
+          onSubmitComment={async () => {}}
         />
       </section>
     </main>

@@ -14,7 +14,7 @@ function Latest() {
 
     const fetchLatestPosts = async () => {
       try {
-        const response = await postService.getAllPosts();
+        const response = await postService.getLatestPosts();
 
         if (isMounted) {
           setPosts(response.rows);
@@ -84,7 +84,7 @@ function Latest() {
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {
             posts.slice(0, 6).map((post) => (
-              <PostCard key={post.$id} {...post} />
+              <PostCard key={post.$id} {...post} to={`/post/${post.$id}/${post.slug}`} />
             ))}
           </div>
         )}

@@ -5,7 +5,7 @@ function Articles({post}) {
   return (
     <SidebarMenuItem >
       <SidebarMenuButton
-        render={<Link to={`/dashboard/posts/${post.slug}/edit`} />}
+        render={<Link to={`/dashboard/posts/${post.$id}/${post.slug}/edit`} />}
         tooltip={post.title}
       >
         <FileText />

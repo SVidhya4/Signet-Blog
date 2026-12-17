@@ -75,7 +75,7 @@ class PostService {
         ...(category !== undefined && { category }),
         ...(userId !== undefined && { userId }),
         ...(author !== undefined && { author }),
-        ...(featuredImage !== "" && { featuredImage }),
+        ...(featuredImage !== undefined && { featuredImage: featuredImage || "" }),
         ...(status !== undefined && { status }),
         ...(publishedAt !== undefined && { publishedAt }),
         ...(likes !== undefined && { likes }),
